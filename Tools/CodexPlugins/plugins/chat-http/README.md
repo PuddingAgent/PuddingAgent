@@ -4,7 +4,9 @@ Windows 本机的应用可以用 HTTP 读取 Codex 聊天、向指定聊天投�
 
 ## 启动与停止
 
-在已安装插件的 Codex 聊天中使用 `$chat-http`，指定“启动本地 HTTP 服务并绑定这个聊天”。也可从插件目录执行以下命令。启动器在后台运行，首次绑定启动环境的 `CODEX_THREAD_ID`。从普通终端启动时可通过 `PUT /v1/current` 选择聊天。重复 start 返回现有监听器的状态。用同一端口的 stop 关闭服务。
+从 0.2.0 起，插件的 `SessionStart` 钩子会在 Codex 开始或恢复本机会话时启动服务。安装后，在桌面客户端的「设置 → Hooks」或会话中的「Review hooks」审核并信任「启动 Codex 会话 HTTP 服务」。钩子首次启动监听器时使用触发它的会话 ID。端口已在运行时，钩子会复用服务和现有绑定。仅打开客户端窗口时，要等会话开始或恢复才会触发。 [Codex 钩子文档](https://learn.chatgpt.com/docs/hooks#review-and-trust-hooks)
+
+手动启动时，在 Codex 聊天中调用 `$chat-http:chat-http`，也可从插件目录执行以下命令。手动启动用 `CODEX_THREAD_ID` 绑定当前会话。从普通终端启动后可通过 `PUT /v1/current` 选择聊天。用同一端口的 stop 关闭服务。
 
 ```powershell
 node .\bridge.mjs start

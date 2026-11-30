@@ -4,6 +4,8 @@ import { mkdir, readFile, rename, unlink, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { json } from 'node:stream/consumers';
+import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { connect, RpcError } from './app-server.mjs';
 import { Sessions, HttpError, sessionId } from './sessions.mjs';
@@ -113,8 +115,6 @@ async function serve() {
     }
     return sessions;
   }
-  // Check the chosen transport before advertising an HTTP endpoint.
-  await backend();
   const server = createServer({ requestTimeout: 15000, headersTimeout: 10000 }, async (req, res) => {
     res.setHeader('Content-Type', 'application/json; charset=utf-8');
     res.setHeader('Cache-Control', 'no-store');
@@ -164,6 +164,8 @@ async function serve() {
   }
   try {
     await new Promise((ok, fail) => { server.once('error', fail); server.listen(port, '127.0.0.1', ok); });
+    // Publish the connection file only after the listener and backend are ready.
+    await backend();
     await prepareStateDirectory();
     const tmp = connectionFile + '.' + process.pid + '.tmp';
     await writeFile(tmp, JSON.stringify({ baseUrl, token }) + '\n', { flag: 'wx', mode: 0o600 });
@@ -178,31 +180,64 @@ async function serve() {
   }
 }
 
-async function main() {
-  if (verb === 'serve') return serve();
-  if (verb === 'status') return console.log(JSON.stringify(await control('GET', '/control/status')));
-  if (verb === 'stop') return console.log(JSON.stringify(await control('POST', '/control/stop')));
-  if (verb !== 'start') throw new Error('用法：node bridge.mjs start|status|stop [--port 47931]');
-  let existing;
-  try { existing = await control('GET', '/control/status'); } catch { /* start a new listener */ }
-  if (existing) return console.log(JSON.stringify(existing));
+const getStatus = () => control('GET', '/control/status');
+
+async function launch(threadId) {
   const args = [script, 'serve', '--port', String(port)];
   const child = spawn(process.execPath, args, {
     detached: true, windowsHide: true, stdio: ['ignore','ignore','ignore','ipc'],
+    env: { ...process.env, CODEX_THREAD_ID: threadId || '' },
   });
   await new Promise((ok, fail) => {
     const timer = setTimeout(() => { child.kill(); fail(new Error('启动超时')); }, 40000);
     child.once('error', e => { clearTimeout(timer); fail(e); });
     child.once('exit', () => { clearTimeout(timer); fail(new Error('服务启动失败')); });
-    child.once('message', msg => { clearTimeout(timer); msg.ready ? ok() : fail(new Error(msg.error)); });
+    child.once('message', msg => {
+      clearTimeout(timer);
+      if (msg.ready) ok();
+      else fail(Object.assign(new Error(msg.error), { code: msg.code }));
+    });
   });
   child.unref();
-  console.log(JSON.stringify(await control('GET', '/control/status')));
+}
+
+async function start(threadId) {
+  const existing = await getStatus().catch(() => null);
+  if (existing) return existing;
+  try {
+    await launch(threadId);
+  } catch (error) {
+    if (error.code !== 'EADDRINUSE') throw error;
+    // Two sessions can start together. Wait for the port owner to publish its credentials.
+    const deadline = Date.now() + 41000;
+    while (Date.now() < deadline) {
+      const status = await getStatus().catch(() => null);
+      if (status) return status;
+      await delay(150);
+    }
+    throw error;
+  }
+  return getStatus();
+}
+
+async function main() {
+  if (verb === 'serve') return serve();
+  if (verb === 'status') return console.log(JSON.stringify(await getStatus()));
+  if (verb === 'stop') return console.log(JSON.stringify(await control('POST', '/control/stop')));
+  if (verb === 'start') return console.log(JSON.stringify(await start(process.env.CODEX_THREAD_ID)));
+  if (verb === 'session-start') {
+    if (process.env.CODEX_CHAT_HTTP_BACKEND === '1') return;
+    const event = await json(process.stdin).catch(() => null);
+    if (event?.hook_event_name !== 'SessionStart' || !['startup', 'resume'].includes(event.source)) return;
+    await start(sessionId(event.session_id));
+    return;
+  }
+  throw new Error('用法：node bridge.mjs start|status|stop [--port 47931]');
 }
 
 main().catch(error => {
   const msg = error.code === 'EADDRINUSE' ? '本机端口已被占用' : error.message;
-  if (process.connected) process.send({ error: msg }, () => process.disconnect());
+  if (process.connected) process.send({ error: msg, code: error.code }, () => process.disconnect());
   console.error(msg);
   process.exitCode = 1;
 });

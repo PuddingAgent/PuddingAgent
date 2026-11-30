@@ -1,8 +1,9 @@
 {
   "name": "chat-http",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "description": "Windows 本机 Codex 会话 HTTP 服务",
   "skills": "./skills/",
+  "hooks": "./hooks/hooks.json",
   "interface": {
     "displayName": "Codex 会话 HTTP",
     "shortDescription": "通过本机 HTTP 管理聊天和收发消息",

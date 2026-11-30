@@ -11,7 +11,11 @@ export class RpcError extends Error {
 // Each instance is one app-server client. Never replay a mutation on disconnect.
 export async function connect({ executable, onEvent = () => {} }) {
   const args = ['app-server', '--listen', 'stdio://'];
-  const child = spawn(executable, args, { windowsHide: true, stdio: ['pipe', 'pipe', 'ignore'] });
+  const child = spawn(executable, args, {
+    windowsHide: true,
+    stdio: ['pipe', 'pipe', 'ignore'],
+    env: { ...process.env, CODEX_CHAT_HTTP_BACKEND: '1' },
+  });
   const lines = createInterface({ input: child.stdout });
   const pending = new Map();
   let nextId = 0;
@@ -64,7 +68,7 @@ export async function connect({ executable, onEvent = () => {} }) {
   }
   try {
     await call('initialize', {
-      clientInfo: { name: 'codex_chat_http', title: 'Codex Chat HTTP', version: '0.1.2' },
+      clientInfo: { name: 'codex_chat_http', title: 'Codex Chat HTTP', version: '0.2.0' },
       capabilities: { experimentalApi: true },
     });
     child.stdin.write('{"method":"initialized"}\n');

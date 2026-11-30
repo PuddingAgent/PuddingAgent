@@ -1,0 +1,18 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "^(startup|resume)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${PLUGIN_ROOT}/bridge.mjs\" session-start",
+            "commandWindows": "node \"$env:PLUGIN_ROOT/bridge.mjs\" session-start",
+            "statusMessage": "启动 Codex 会话 HTTP 服务",
+            "timeout": 55
+          }
+        ]
+      }
+    ]
+  }
+}
