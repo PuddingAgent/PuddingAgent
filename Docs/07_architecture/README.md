@@ -2,7 +2,7 @@
 title: 07架构
 author: hyfree
 date: 2026-10-02
-last_reviewed: 2026-10-20
+last_reviewed: 2026-11-30
 status: active
 description: ADR-092第二版（Proposed）及简化设计：独立Goal存储、一个决策入口、两类执行工作；移除Goal步骤树与两级Verifier，Task可选适配，等待无模型轮询。Agent goal.md管理独立。整体替代ADR-092第一版，保留历史任务记录；实现和运行验收待完成。
 categories: [docs, architecture]
@@ -14,6 +14,10 @@ draft: false
 ---
 
 # 07架构
+
+## 2026-11-30 产品定位、三层 RSI 与事件驱动架构基线
+
+[产品定位与架构基线](PuddingAgent产品定位与架构基线-2026-11-30.md)（Active）：确立个人重度优先（当前 Windows 工作站、远期 Linux NUC 7×24 Headless Bot）、事件驱动长程管家、L1/L2/L3 三层自进化（记忆/Skill、自主插件、Core 源码 + Guardian）、DeepSeek Flash 防漂移/分层路由方案及 Core 6 项不可变边界；源码级现状与 S1–S6 施工建议见[工程盘点报告](../14_reports/2026-11-30-Core瘦身Linux就绪与事件驱动防漂移工程盘点.md)。
 
 ## Agent 驱动的通用交互面板与制成品
 
