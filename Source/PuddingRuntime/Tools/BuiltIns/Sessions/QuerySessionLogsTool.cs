@@ -186,11 +186,19 @@ public sealed class QuerySessionLogsTool : PuddingToolBase<QuerySessionLogsArgs>
                         {
                             status = ftsResult.Status,
                             action,
-                            scope = "fts_md_logs",
+                            scope = ftsResult.Coverage switch
+                            {
+                                "indexed_canonical" => "fts_canonical_messages",
+                                "indexed_canonical_and_markdown" => "fts_canonical_and_md_logs",
+                                "no_corpus" => "fts_no_corpus",
+                                _ => "fts_md_logs",
+                            },
                             engine = "lucene_jieba",
                             evidenceKind = "historical_discussion",
                             decisionStatus = "unverified",
-                            note = "历史命中不代表当前有效结论。SequenceNum是Markdown行号；按sessionId用messages读取前后文，并核对后续修订。覆盖仅限有效日期内已索引的Markdown日志。",
+                            note = ftsResult.Status == "no_corpus"
+                                ? "指定日期范围内没有可检索的会话语料（canonical ChatMessages 与旧版 Markdown 日志均无记录）。这不代表历史中未讨论该话题，请确认日期范围或用 list_days 查看有记录的日期。"
+                                : "历史命中不代表当前有效结论。SequenceNum是已索引语料行号；按sessionId用messages读取前后文，并核对后续修订。覆盖有效日期内已索引的 canonical ChatMessages（及旧版 Markdown 日志）。",
                             ftsResult.Error,
                             ftsResult.Coverage,
                             ftsResult.FromDay,

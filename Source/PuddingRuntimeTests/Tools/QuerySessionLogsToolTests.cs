@@ -234,6 +234,43 @@ public sealed class QuerySessionLogsToolTests
         Assert.AreEqual("index unavailable", json.RootElement.GetProperty("error").GetString());
     }
 
+    [TestMethod]
+    public async Task Fts_MapsCanonicalAndNoCorpusCoverageToExplicitScopesAndNotes()
+    {
+        var service = new CapturingRawSessionLogService
+        {
+            NextFtsResult = new RawSessionLogSearchResult(
+                [new RawSessionLogMatch("s1", "ws-tool", "2026-11-27", 5, "canonical_transcript_line", "2026-11-27", "needle", "session-log-fts:canonical:2026-11-27:s1:5")],
+                false, "ok", null, "indexed_canonical", "2026-11-27", "2026-11-27"),
+        };
+        var tool = new QuerySessionLogsTool(service, NullLogger<QuerySessionLogsTool>.Instance);
+        var canonical = await ExecuteAsync(tool, new Dictionary<string, string>
+        {
+            ["action"] = "grep", ["fts"] = "true", ["query"] = "needle", ["day"] = "2026-11-27",
+        });
+        using (var json = JsonDocument.Parse(canonical.Output!))
+        {
+            Assert.AreEqual("ok", json.RootElement.GetProperty("status").GetString());
+            Assert.AreEqual("fts_canonical_messages", json.RootElement.GetProperty("scope").GetString());
+            Assert.AreEqual("indexed_canonical", json.RootElement.GetProperty("coverage").GetString());
+            StringAssert.Contains(json.RootElement.GetProperty("note").GetString(), "canonical ChatMessages");
+        }
+
+        service.NextFtsResult = new RawSessionLogSearchResult(
+            [], false, "no_corpus", "No indexed transcript corpus found for 2026-11-27..2026-11-27", "no_corpus", "2026-11-27", "2026-11-27");
+        var missing = await ExecuteAsync(tool, new Dictionary<string, string>
+        {
+            ["action"] = "grep", ["fts"] = "true", ["query"] = "needle", ["day"] = "2026-11-27",
+        });
+        using (var json = JsonDocument.Parse(missing.Output!))
+        {
+            Assert.AreEqual("no_corpus", json.RootElement.GetProperty("status").GetString());
+            Assert.AreEqual("fts_no_corpus", json.RootElement.GetProperty("scope").GetString());
+            Assert.AreEqual("no_corpus", json.RootElement.GetProperty("coverage").GetString());
+            StringAssert.Contains(json.RootElement.GetProperty("note").GetString(), "没有可检索的会话语料");
+        }
+    }
+
     private static Task<ToolExecutionResult> ExecuteAsync(
         QuerySessionLogsTool tool,
         IReadOnlyDictionary<string, string> parameters) =>
@@ -406,12 +443,14 @@ public sealed class QuerySessionLogsToolTests
                 "2026-06-02T08:00:00.0000000Z",
                 $"session-message:session-1:{messageId}"));
 
+        public RawSessionLogSearchResult? NextFtsResult { get; set; }
+
         public Task<RawSessionLogSearchResult> GrepFtsAsync(
             RawSessionLogSearchRequest request,
             CancellationToken ct = default)
         {
             LastSearchRequest = request;
-            return Task.FromResult(new RawSessionLogSearchResult([], false, "unavailable", "index unavailable"));
+            return Task.FromResult(NextFtsResult ?? new RawSessionLogSearchResult([], false, "unavailable", "index unavailable"));
         }
     }
 }

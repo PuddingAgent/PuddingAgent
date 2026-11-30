@@ -24,7 +24,7 @@
 | `Services/Goals/GoalReviewCompletionGate.cs` | 按 Goal 目标版本读取评审事实 | `IGoalReviewCompletionGate` | `Services/Reviews/ReviewJobByGoalObjectiveReader.cs` | 使用显式的评审需求策略 |
 | `Services/ChatHistoryService.cs` | 聊天历史读写 | `ChatHistoryService` | `Services/ChatMessageRepository.cs` | — |
 | `Controllers/Api/MessageSearchController.cs` | 消息弹窗检索（未走全文/向量索引） | `MessageSearchController`、`RawSessionLogService` | `Services/RawSessionLogService.cs`、`Services/ChatMessageRepository.cs` | POST /api/messages/search；GrepMessagesAsync 从事件表发现会话、取最多 10,000 条后内存筛日期/子串 |
-| `Services/RawSessionLogService.Fts.cs` | Agent Markdown 日志的 Lucene 搜索 | `RawSessionLogService` | `Services/RawSessionLogService.cs` | 要求 agent 与有界日期范围；查询中按日刷新文件索引；区别于消息弹窗检索 |
+| `Services/RawSessionLogService.Fts.cs` | canonical 转录与旧版 Markdown 的 Lucene 全文检索 | `RawSessionLogService` | `Services/RawSessionLogService.cs` | 按目录约束归属，优先物化并索引 `ChatMessages`，无记录会话回退旧 `.md`；无语料报 `no_corpus` |
 | `Services/RawSessionLogService.cs` | 原始转录及事件的范围查询 | `IRawSessionLogService` | `../PuddingPlatformTests/Services/RawSessionLogTurnTests.cs` | session/turn 在分页前过滤；保留工作区与 Agent 边界；事件重建超过扫描上限明确提示原始事件分页 |
 | `Services/ChatMessageRepository.cs` | 消息仓储与 after-Id 增量扫描 | `ChatMessageRepository` | `Services/ChatMessageSchemaBootstrapper.cs` | ChatMessageRow 透传 WorkspaceId/MessageId/TurnId 与 ContentPartsJson canonical 信封；不因空正文越过纯 typed-parts 消息 |
 | `Services/ChatMessageSchemaBootstrapper.cs` | 存量 SQLite 幂等补列 | `ChatMessageSchemaBootstrapper` | `Services/ChatMessageRepository.cs` | 补 ChatMessages.content_parts_json 列 |

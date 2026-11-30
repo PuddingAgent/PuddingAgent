@@ -425,7 +425,7 @@
 | `Tools/BuiltIns/Search/ZhihuGlobalSearchTool.cs` | `zhihu_global_search`：全网检索 | `ZhihuGlobalSearchTool` | `Tools/BuiltIns/Search/ZhihuSearchShared.cs` | — |
 | `Tools/BuiltIns/Search/ZhihuSearchShared.cs` | 知乎检索的共享配置与渲染 | `ZhihuSearchShared` | `Tools/BuiltIns/Search/ZhihuSearchTool.cs` | — |
 | `Tools/BuiltIns/Search/ZhihuSearchTool.cs` | `zhihu_search`：知乎站内检索 | `ZhihuSearchTool` | `Tools/BuiltIns/Search/ZhihuSearchShared.cs` | — |
-| `Tools/BuiltIns/Sessions/QuerySessionLogsTool.cs` | `query_session_logs`：原始转录、精确 Turn 和压缩来源回查 | `QuerySessionLogsTool` | `Services/CompactionEvidenceReader.cs` | 转录窗口保留筛选条件；归档原文需 diagnostic=true；强类型参数是各调用入口 schema 的共同来源 |
+| `Tools/BuiltIns/Sessions/QuerySessionLogsTool.cs` | `query_session_logs`：原始转录、精确 Turn、FTS 与压缩回查 | `QuerySessionLogsTool` | `Services/CompactionEvidenceReader.cs` | 转录窗口保留筛选条件；FTS 区分 canonical/markdown/`no_corpus` 覆盖；归档原文需 diagnostic=true |
 | `Tools/BuiltIns/Sessions/QuerySessionsTool.cs` | `query_sessions`：会话消息转录查询 | `QuerySessionsTool` | `Tools/BuiltIns/Sessions/QuerySessionLogsTool.cs` | — |
 | `Tools/BuiltIns/Shell/HostShellExecutor.cs` | 宿主命令的直执行与输出收集 | `HostShellExecutor` | `Services/TerminalSecurity.cs` | CMD 保留原始引号；PowerShell 拒绝 cd /d 前缀；解析链与 argv 传递委托 `HostShellResolver`；结果含 `Shell` 与 `Executable` |
 | `Tools/BuiltIns/Shell/HostShellResolver.cs` | shell 解析与启动参数的唯一真源 | `HostShellResolver` | `Services/TerminalProcessManager.cs` | Windows pwsh7>ps5>cmd 且恒优先 pwsh；cmd 走 `Arguments` 原样传递，其余走 `ArgumentList`；未知 shell fail-closed |
