@@ -1,5 +1,5 @@
 # PuddingFullTextIndexTests
-> 源指纹: *.cs=38-271f052c91ce, *.csproj=1-6966c2641d38 · 条目数: 0 · 最近整理: 2026-11-23
+> 源指纹: *.cs=38-912dc912437c, *.csproj=1-6966c2641d38 · 条目数: 0 · 最近整理: 2026-11-23
 
 测试工程，引用 PuddingFullTextIndex；用例全部为进程内单测，不需要真实宿主或外部服务。
 

@@ -235,6 +235,29 @@ public sealed class LuceneSearchEngineTests
     }
 
     [TestMethod]
+    public async Task Search_LiteralQuery_WithUnderscore_DoesNotMatchLinesMissingTheLiteral()
+    {
+        using var engine = CreateEngine();
+        var dir = CreateTestFiles();
+        // 这三行都含下划线，但都不含入参本身。JiebaAnalyzer 会把 zzqqxx_qqzz
+        // 切成 zzqqxx / _ / qqzz，其中 "_" 词元会命中它们 —— 字面量语义下必须全部过滤。
+        await File.WriteAllTextAsync(Path.Combine(dir, "underscore.md"),
+            "alpha_beta gamma\nfront_matter 2219\nno_needle_here");
+        Assert.IsTrue((await engine.BuildIndexAsync(dir)).Success);
+
+        var literal = await engine.SearchAsync("zzqqxx_qqzz", dir,
+            scope: new FullTextSearchScope(LiteralQuery: true));
+        Assert.IsTrue(literal.Success, literal.Error);
+        Assert.AreEqual(0, literal.Matches.Count, "字面量查询不得返回不含该子串的行");
+
+        // 正向对照：同一批文件里真实存在的字面子串仍能命中。
+        var control = await engine.SearchAsync("alpha_beta", dir,
+            scope: new FullTextSearchScope(LiteralQuery: true));
+        Assert.IsTrue(control.Success, control.Error);
+        Assert.AreEqual(1, control.Matches.Count);
+    }
+
+    [TestMethod]
     public void IndexDirectory_Uses_Known_Persistent_Key()
     {
         using var engine = CreateEngine();

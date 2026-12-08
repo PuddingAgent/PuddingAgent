@@ -141,10 +141,32 @@ public sealed class LuceneSearchEngine : IFullTextIndexRootedEngine, IFullTextIn
                 + Path.DirectorySeparatorChar
             : null;
 
+        // 字面量查询不能被分析器重新切词后“命中”无关行，但也不能退化成「整串必须连续出现」：
+        // 空白分隔的多词查询本来就是「同时包含这些词」（已有用例 Fts_CanonicalMessages_WithJiebaEngine...）。
+        // 实测 zzqqxx_qqzz 被切成 zzqqxx / _ / qqzz，其中 "_" 命中所有含下划线的行，
+        // snippet 因 IndexOf=-1 退化为行首 320 字符 —— 零命中查询于是返回整批无关行。
+        // 因此判据是「每个空白分隔片段都必须逐字出现」，单片段时即子串包含。
+        var literalSegments = scope?.LiteralQuery == true
+            ? query.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            : [];
+        var literalFilter = literalSegments.Length > 0;
+
+        // 片段级判定：内容或文件名包含该片段即算命中（与 MultiField 的 content/file_name 对齐）。
+        static bool ContainsAllSegments(string? text, string? fileName, string[] segments)
+        {
+            foreach (var segment in segments)
+            {
+                if (text?.Contains(segment, StringComparison.OrdinalIgnoreCase) == true) continue;
+                if (fileName?.Contains(segment, StringComparison.OrdinalIgnoreCase) == true) continue;
+                return false;
+            }
+            return true;
+        }
+
         // 扩展名/子目录是<b>结果后过滤</b>（path 是整串 StringField，无法精确下推）。
         // 固定倍数窗口在「高排名命中全被过滤掉」时会返回空集，把漏检报成不存在；
         // 因此改为分批续扫（SearchAfter），直到填满 maxResults 或真正扫完。
-        var filtering = extSet != null || subDirPrefix != null;
+        var filtering = extSet != null || subDirPrefix != null || literalFilter;
         var fetchCount = filtering ? Math.Max(maxResults, InitialFetchWindow) : maxResults;
 
         IndexReader? lease = null;
@@ -225,6 +247,11 @@ public sealed class LuceneSearchEngine : IFullTextIndexRootedEngine, IFullTextIn
                         if (!relativePath.StartsWith(subDirPrefix, StringComparison.OrdinalIgnoreCase))
                             continue;
                     }
+
+                    // 字面量过滤：每个空白分隔片段都必须逐字出现（不要求整串连续）。
+                    // 分析器可能把入参切成多个词元，命中行未必含原串，必须在此筛掉。
+                    if (literalFilter && !ContainsAllSegments(text, doc.Get("file_name"), literalSegments))
+                        continue;
 
                     filteredCount++;
                     if (matches.Count >= maxResults) break;

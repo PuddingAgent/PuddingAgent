@@ -2,7 +2,7 @@
 
 基于 Lucene.Net + jieba.NET 的通用全文索引引擎：统一变更集、局部维护、索引供给与中文分词。
 
-> 源指纹: Source/PuddingFullTextIndex/**=62-0aaa07ac1ee0 · 条目数: 62 · 最近整理: 2026-11-22
+> 源指纹: Source/PuddingFullTextIndex/**=62-accb9ec4e7bd · 条目数: 62 · 最近整理: 2026-11-22
 
 | 文件 / 目录 | 用途 | 关键符号 | 关联 | 约束 |
 |---|---|---|---|---|
@@ -46,7 +46,7 @@
 | `Infrastructure/Maintenance/MaintenanceOptions.cs` | 维护开关与阈值选项 | `MaintenanceOptions`、`MaintenanceOptionsValidationResult` | `LuceneFullTextIndexMaintenance` | fail-closed 校验，默认全关 |
 | `Infrastructure/Maintenance/QuotaEnforcingDirectory.cs` | 写入期配额硬限的 Lucene 目录装饰器 | `QuotaEnforcingDirectory` | `IndexWriteQuotaExceededException` | 超限抛专用异常，不得静默截断 |
 | `Infrastructure/Maintenance/ScopeReaderInvalidation.cs` | 查询侧 reader 失效接缝与搜索引擎适配 | `IScopeReaderInvalidation`、`SearchEngineScopeReaderInvalidation` | `LuceneSearchEngine` | 公开类型是因引擎构造函数为 public |
-| `Infrastructure/Search/LuceneSearchEngine.cs` | Lucene 搜索与建索引主体，兼只读新鲜度探针 | `LuceneSearchEngine.SearchAsync`、`BuildIndexAsync`、`InvalidateScope` | `IFullTextSearchEngine`、`IFullTextIndexFreshnessProbe` | 扩展名/子目录过滤是结果后过滤，窗口须按批续扫；探针不打开 reader |
+| `Infrastructure/Search/LuceneSearchEngine.cs` | Lucene 搜索与建索引主体，兼只读新鲜度探针 | `LuceneSearchEngine.SearchAsync`、`BuildIndexAsync`、`InvalidateScope` | `IFullTextSearchEngine`、`IFullTextIndexFreshnessProbe` | 扩展名/子目录/字面量过滤均为结果后过滤，窗口须按批续扫；`LiteralQuery` 要求每个空白片段逐字出现（分析器切出的 `_` 词元不得冒充命中）；探针不打开 reader |
 | `Infrastructure/Search/FileCandidateCollector.cs` | 搜索候选文件收集与跳过原因分类 | `FileCandidateCollector.TryCollectCandidate`、`CandidateSkipReasons` | `LuceneSearchEngine` | — |
 | `Infrastructure/Search/PlainTextExtractor.cs` | 纯文本内容提取器 | `PlainTextExtractor.ExtractAsync` | `IFileContentExtractor` | — |
 | `Infrastructure/Supply/FullTextIndexSupplyCoordinator.cs` | 供给协调器：规划与构建，以及状态查询和取消 | `FullTextIndexSupplyCoordinator.PlanAsync`、`BuildAsync`、`GetStatusAsync` | `IFullTextIndexSupplyCoordinator` | — |
